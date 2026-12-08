@@ -211,6 +211,7 @@ class MainActivity : ComponentActivity() {
         }.isSuccess
         DiagLog.i("onCreate before the user is unlocked; ${if (started) "left to" else "could not start"} ${fallback.packageName}/${fallback.name}")
         if (started) {
+            closingItself = true
             finish()
             watchHandOver(applicationContext)
         }
@@ -257,6 +258,7 @@ class MainActivity : ComponentActivity() {
         DiagLog.i("started as ${started.categories} in task $taskId; reopening as Home")
         return runCatching {
             startActivity(again)
+            closingItself = true
             finishAndRemoveTask()
             true
         }.getOrDefault(false)
@@ -428,7 +430,15 @@ class MainActivity : ComponentActivity() {
         TileFaces.trimMemory()
     }
 
+    /** Aerial closing its own Home: handing over at boot, or reopening as Home. */
+    private var closingItself = false
+
     override fun onDestroy() {
+        // Closed from outside, its task removed (Xiaomi's task centre on Android 6, issue #1946).
+        if (isFinishing && !isChangingConfigurations && !closingItself) {
+            DiagLog.i("Home closed from outside")
+            HomeGuardService.onAerialHomeRemoved()
+        }
         if (locked) runCatching { unregisterReceiver(unlocked) }
         runCatching { unregisterReceiver(screenOnReceiver) }
         runCatching { unregisterReceiver(externalAppsReceiver) }
@@ -1469,13 +1479,26 @@ class MainActivity : ComponentActivity() {
          */
         fun bringBackIntent(context: Context): Intent {
             val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            val intent = if (hidesStandardTasks(context) && isSystemHome(context)) {
+            val intent = if ((hidesStandardTasks(context) && isSystemHome(context)) || jmgoHidesStandardTasks(context)) {
                 home.setPackage(context.packageName)
             } else {
                 Intent(context, MainActivity::class.java).setAction(Intent.ACTION_MAIN)
             }
             return intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         }
+
+        /**
+         * JMGO firmware from Android 13: a standard task's surface stays hidden as on Coocaa's
+         * (window drawn, no visible region in SurfaceFlinger, keys NOT_VISIBLE), and a Home intent
+         * for Aerial's package made a home-type task that showed at once (JMGO N1 Air 4th gen
+         * K637CN, firmware 1.1.31.15, issue #1924, the reporter's dumpsys of both starts; S621
+         * the same, docs/devices/jmgo-s621.md). There Aerial is never the system's Home, since
+         * JmgoWmHook sets JMGO's launcher back as preferred on every Home, so the Home start is
+         * not tied to [isSystemHome] as on Coocaa. Known by JMGO's launcher being installed.
+         */
+        internal fun jmgoHidesStandardTasks(context: Context): Boolean =
+            Build.VERSION.SDK_INT >= 33 &&
+                runCatching { context.packageManager.getPackageInfo("com.jmgo.launcher", 0) }.isSuccess
 
         /**
          * Coocaa firmware (com.tianci.system) from Android 13, where a standard task's surface can stay
