@@ -817,13 +817,41 @@ print("[mod] update prompt resources verified")
 # package installer remains responsible for deciding whether an update can replace
 # the installed package.
 edit("app/src/main/java/app/orchard/tv/update/Updates.kt", [
-    ('                !sameSigner(app, ready) -> Failure.NotOfficial\n', '', "remove signer comparison call"),
-    ('        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES\n        val info = runCatching { context.packageManager.getPackageArchiveInfo(file.path, flags) }.getOrNull() ?: return null',
-     '        val info = runCatching { context.packageManager.getPackageArchiveInfo(file.path, 0) }.getOrNull() ?: return null',
+    ("""                !sameSigner(app, ready) -> Failure.NotOfficial
+""", "", "remove signer comparison call"),
+    ("""        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        val info = runCatching { context.packageManager.getPackageArchiveInfo(file.path, flags) }.getOrNull() ?: return null""",
+     """        val info = runCatching { context.packageManager.getPackageArchiveInfo(file.path, 0) }.getOrNull() ?: return null""",
      "remove signer metadata extraction"),
-    ('    /** Whether [apk] is signed like this copy. Fails closed when signers cannot be read. */\n    @Suppress("DEPRECATION")\n    internal fun sameSigner(context: Context, apk: PackageInfo): Boolean {\n        val pm = context.packageManager\n        fun signers(info: PackageInfo?): Set<String>? {\n            val sigs = if (Build.VERSION.SDK_INT >= 28) {\n                info?.signingInfo?.let { si -> si.apkContentsSigners?.takeIf { it.isNotEmpty() } ?: si.signingCertificateHistory }\n            } else info?.signatures\n            return sigs?.takeIf { it.isNotEmpty() }?.map { it.toCharsString() }?.toSet()\n        }\n        val theirs = signers(apk) ?: return false\n        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES\n        val ours = signers(runCatching { pm.getPackageInfo(context.packageName, flags) }.getOrNull()) ?: return false\n        return theirs == ours\n    }\n\n',\n     '',\n     "remove sameSigner implementation"),
-    ('            if (checked == null || !sameSigner(app, checked)) {\n                Log.w(TAG, "external update APK failed re-verification before install")\n                return false\n            }',\n     '            if (checked == null) {\n                Log.w(TAG, "external update APK failed package re-verification before install")\n                return false\n            }',\n     "remove legacy signer re-verification"),\n    ('     * ACTION_VIEW on the APK makes the installer itself the one installing. The APK must be this package, signed\n     * with this copy\'s key and no older, or the installer would only fail with a less clear message.',
-     '     * ACTION_VIEW on the APK makes the installer itself the one installing. The APK must be this package and no older, or the installer would only fail with a less clear message.',
+    ("""    /** Whether [apk] is signed like this copy. Fails closed when signers cannot be read. */
+    @Suppress("DEPRECATION")
+    internal fun sameSigner(context: Context, apk: PackageInfo): Boolean {
+        val pm = context.packageManager
+        fun signers(info: PackageInfo?): Set<String>? {
+            val sigs = if (Build.VERSION.SDK_INT >= 28) {
+                info?.signingInfo?.let { si -> si.apkContentsSigners?.takeIf { it.isNotEmpty() } ?: si.signingCertificateHistory }
+            } else info?.signatures
+            return sigs?.takeIf { it.isNotEmpty() }?.map { it.toCharsString() }?.toSet()
+        }
+        val theirs = signers(apk) ?: return false
+        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        val ours = signers(runCatching { pm.getPackageInfo(context.packageName, flags) }.getOrNull()) ?: return false
+        return theirs == ours
+    }
+
+""", "", "remove sameSigner implementation"),
+    ("""            if (checked == null || !sameSigner(app, checked)) {
+                Log.w(TAG, "external update APK failed re-verification before install")
+                return false
+            }""",
+     """            if (checked == null) {
+                Log.w(TAG, "external update APK failed package re-verification before install")
+                return false
+            }""",
+     "remove legacy signer re-verification"),
+    ("""     * ACTION_VIEW on the APK makes the installer itself the one installing. The APK must be this package, signed
+     * with this copy's key and no older, or the installer would only fail with a less clear message.""",
+     """     * ACTION_VIEW on the APK makes the installer itself the one installing. The APK must be this package and no older, or the installer would only fail with a less clear message.""",
      "remove signer requirement from updater documentation"),
 ])
 
