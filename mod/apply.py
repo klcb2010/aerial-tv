@@ -996,7 +996,7 @@ edit("app/src/main/java/app/orchard/tv/apps/TileArt.kt", [
 edit("app/src/main/java/app/orchard/tv/apps/TileArt.kt", [
     (
         '        val w = src?.width?.coerceAtMost(W) ?: W\n'
-        '        val h = if (W == H) w else w * 9 / 16',
+        '        val h = w * 9 / 16',
         '        val w = src?.width?.coerceAtMost(2 * W) ?: W\n'
         '        val h = if (W == H) w else w * 9 / 16',
         "square banner canvas",
