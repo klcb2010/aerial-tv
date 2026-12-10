@@ -916,11 +916,7 @@ edit("app/src/main/java/app/orchard/tv/ui/wallpaper/WallpaperSheet.kt", [
      "first-row square icons"),
 ])
 
-edit("app/src/main/java/app/orchard/tv/ui/home/HomeScreen.kt", [
-    ("                        val saverFade = { ((toSaver.value - 0.05f * (index % columns)) / 0.6f).coerceIn(0f, 1f) }\n                        AppTile(\n                            app = app,\n                            width = metrics.tileW,",
-     "                        val saverFade = { ((toSaver.value - 0.05f * (index % columns)) / 0.6f).coerceIn(0f, 1f) }\n                        AppTile(\n                            app = app,\n                            width = metrics.tileW,",
-     "first-row square icons"),
-])
+
 
 edit("app/src/main/java/app/orchard/tv/ui/home/HomeScreen.kt", [
     (".offset { slot.value + IntOffset(tileOffsetX, -lift.roundToInt()) }",
