@@ -995,8 +995,8 @@ edit("app/src/main/java/app/orchard/tv/apps/TileArt.kt", [
 #    这是 49ef60b6 没覆盖到的盲区，之前它仍被 16:9 硬拉进方格。
 edit("app/src/main/java/app/orchard/tv/apps/TileArt.kt", [
     (
-        '        val w = src?.width?.coerceAtMost(2 * W) ?: W\n'
-        '        val h = w * 9 / 16',
+        '        val w = src?.width?.coerceAtMost(W) ?: W\n'
+        '        val h = if (W == H) w else w * 9 / 16',
         '        val w = src?.width?.coerceAtMost(2 * W) ?: W\n'
         '        val h = if (W == H) w else w * 9 / 16',
         "square banner canvas",
