@@ -1557,3 +1557,77 @@ edit("app/src/main/res/values-zh/strings.xml", [
 edit("app/src/main/res/values/strings.xml", [
     ('choose 10, 15, 20 or 25 percent enlargement.', 'choose 10, 20, 30 or 40 percent enlargement.', "square scale English steps"),
 ])
+
+
+# Bigger steps: on a projector 10% apart was not visible at all. 40/60/80/100% by default 40.
+# A square tile is capped by the row's width (12dp gap at the least) and, past 130dp, the grid
+# drops to one row so the tile can be that tall without pushing the second row off the screen.
+edit("app/src/main/java/app/orchard/tv/settings/AerialSettings.kt", [
+    (
+        '    val SQUARE_ICON_SCALE_CHOICES = listOf(10, 20, 30, 40)',
+        '    val SQUARE_ICON_SCALE_CHOICES = listOf(40, 60, 80, 100)',
+        "square scale steps 40 to 100",
+    ),
+    (
+        '    var squareIconScalePercent by mutableIntStateOf(20); private set',
+        '    var squareIconScalePercent by mutableIntStateOf(40); private set',
+        "square scale initial 40",
+    ),
+    (
+        '            prefs.getInt("square_icon_scale_percent", 20)',
+        '            prefs.getInt("square_icon_scale_percent", 40)',
+        "square scale default 40",
+    ),
+    (
+        '            (prefs.getFloat("square_tile_scale", 1.2f).coerceIn(1.1f, 1.4f) * 100f).roundToInt() - 100',
+        '            (prefs.getFloat("square_tile_scale", 1.4f).coerceIn(1.4f, 2f) * 100f).roundToInt() - 100',
+        "square scale stored range 1.4 to 2",
+    ),
+    (
+        '        squareIconScalePercent = SQUARE_ICON_SCALE_CHOICES.minByOrNull { kotlin.math.abs(it - savedSquareScale) } ?: 20',
+        '        squareIconScalePercent = SQUARE_ICON_SCALE_CHOICES.minByOrNull { kotlin.math.abs(it - savedSquareScale) } ?: 40',
+        "square scale fallback 40",
+    ),
+])
+
+edit("app/src/main/java/app/orchard/tv/ui/home/HomeScreen.kt", [
+    (
+        '    private val squareSide = wideTileW * 9f / 16f * (1f + AerialSettings.squareIconScalePercent / 100f)',
+        '    // A square tile cannot be wider than the row allows, gap included: 12dp between two at least.\n'
+        '    private val squareWidthCap = (screenW - GridMargin * 2 - 12.dp * (columns - 1)) / columns\n'
+        '    private val squareSide = minOf(\n'
+        '        wideTileW * 9f / 16f * (1f + AerialSettings.squareIconScalePercent / 100f),\n'
+        '        squareWidthCap,\n'
+        '    )',
+        "square tile width cap",
+    ),
+    (
+        '        val oneRow = AerialSettings.oneRowHome || rows <= 1',
+        '        // Past 130dp a square tile no longer fits two rows above the plate and the large clock:\n'
+        '        // the top row takes the screen, as on tvOS, and the rows below scroll into view.\n'
+        '        val squareTooTall = AerialSettings.firstRowSquareIcons &&\n'
+        '            restTileWidth(maxWidth, columns) * 9f / 16f * (1f + AerialSettings.squareIconScalePercent / 100f) > 130.dp\n'
+        '        val oneRow = AerialSettings.oneRowHome || rows <= 1 || squareTooTall',
+        "one row when a square tile is too tall for two",
+    ),
+])
+
+edit("app/src/main/java/app/orchard/tv/ui/home/AppTile.kt", [
+    (
+        '        val squareSide = wideTileW * 9f / 16f * (1f + AerialSettings.squareIconScalePercent / 100f)',
+        '        val squareWidthCap = (screenW - 112f * density - 12f * density * (AerialSettings.homeColumns - 1)) / AerialSettings.homeColumns\n'
+        '        val squareSide = minOf(\n'
+        '            wideTileW * 9f / 16f * (1f + AerialSettings.squareIconScalePercent / 100f),\n'
+        '            squareWidthCap,\n'
+        '        )',
+        "square tile face width cap",
+    ),
+])
+
+edit("app/src/main/res/values-zh/strings.xml", [
+    ('提供 10、20、30 和 40 四档。', '提供 40、60、80 和 100 四档。', "square scale Chinese steps 40 to 100"),
+])
+
+edit("app/src/main/res/values/strings.xml", [
+    ('choose 10, 20, 30 or 40 percent enlargement.', 'choose 40, 60, 80 or 100 percent enlargement.', "square scale English steps 40 to 100"),
+])
