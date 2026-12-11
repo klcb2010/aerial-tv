@@ -1512,3 +1512,19 @@ edit("app/src/main/java/app/orchard/tv/apps/Apps.kt", [
 ])
 
 
+
+
+# Fix the real Home grid: the previous scale was applied to cached artwork only,
+# while GridMetrics still laid out the square tiles at their unscaled dimensions.
+edit("app/src/main/java/app/orchard/tv/ui/home/HomeScreen.kt", [
+    (
+        "    val tileW = if (squareTiles) wideTileW * 9f / 16f else wideTileW\\n    val tileH = wideTileW * 9f / 16f",
+        "    private val squareSide = minOf(\\n        wideTileW * 9f / 16f * (1f + AerialSettings.squareIconScalePercent / 100f),\\n        132.dp,\\n    )\\n    val tileW = if (squareTiles) squareSide else wideTileW\\n    val tileH = if (squareTiles) squareSide else wideTileW * 9f / 16f",
+        "apply square enlargement to actual Home grid dimensions",
+    ),
+    (
+        "        val squareTiles = AerialSettings.firstRowSquareIcons\\n        val metrics = remember(maxWidth, maxHeight, columns, oneRow, plateNames, peek, hasPlate, largeClock, clockRightNow, squareTiles) {",
+        "        val squareTiles = AerialSettings.firstRowSquareIcons\\n        val squareScale = AerialSettings.squareIconScalePercent\\n        val metrics = remember(maxWidth, maxHeight, columns, oneRow, plateNames, peek, hasPlate, largeClock, clockRightNow, squareTiles, squareScale) {",
+        "recompose Home grid when square scale changes",
+    ),
+])
