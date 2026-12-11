@@ -1202,7 +1202,7 @@ edit("app/src/main/java/app/orchard/tv/ui/home/HomeScreen.kt", [
     (
         '    private val squareSide = wideTileW * 9f / 16f * (1f + AerialSettings.squareIconScalePercent / 100f)',
         '    // At 130dp and above the large clock reaches its minimum top offset; keep the shared cap at 132dp.\n'
-        '    private val squareSide = minOf(wideTileW * 9f / 16f * (1f + AerialSettings.squareIconScalePercent / 100f), 132.dp)',
+        '    private val squareSide = wideTileW * 9f / 16f * (1f + AerialSettings.squareIconScalePercent / 100f)',
         "square tile shared 132dp cap",
     ),
 ])
@@ -1211,7 +1211,7 @@ edit("app/src/main/java/app/orchard/tv/ui/home/AppTile.kt", [
     (
         '        val tileW = if (AerialSettings.firstRowSquareIcons) wideTileW * 9f / 16f * (1f + AerialSettings.squareIconScalePercent / 100f) else wideTileW\n'
         '        val tileH = if (AerialSettings.firstRowSquareIcons) tileW else tileW * 9f / 16f',
-        '        val squareSide = minOf(wideTileW * 9f / 16f * (1f + AerialSettings.squareIconScalePercent / 100f), 132f * density)\n'
+        '        val squareSide = wideTileW * 9f / 16f * (1f + AerialSettings.squareIconScalePercent / 100f)\n'
         '        val tileW = if (AerialSettings.firstRowSquareIcons) squareSide else wideTileW\n'
         '        val tileH = if (AerialSettings.firstRowSquareIcons) tileW else tileW * 9f / 16f',
         "square tile face cache shared 132dp cap",
@@ -1226,7 +1226,7 @@ edit("app/src/main/java/app/orchard/tv/apps/TileArt.kt", [
         '        W = w\n'
         '        H = if (AerialSettings.firstRowSquareIcons) w else w * 9 / 16',
         '        val wide = (dp * density).roundToInt().coerceIn(352, 888)\n'
-        '        val squareSide = minOf(wide * 9f / 16f * (1f + AerialSettings.squareIconScalePercent / 100f), 132f * density).roundToInt()\n'
+        '        val squareSide = (wide * 9f / 16f * (1f + AerialSettings.squareIconScalePercent / 100f)).roundToInt()\n'
         '        val w = if (AerialSettings.firstRowSquareIcons) squareSide else wide\n'
         '        if (w == W) return false\n'
         '        W = w\n'
@@ -1514,17 +1514,3 @@ edit("app/src/main/java/app/orchard/tv/apps/Apps.kt", [
 
 
 
-# Fix the real Home grid: the previous scale was applied to cached artwork only,
-# while GridMetrics still laid out the square tiles at their unscaled dimensions.
-edit("app/src/main/java/app/orchard/tv/ui/home/HomeScreen.kt", [
-    (
-        "    val tileW = if (squareTiles) wideTileW * 9f / 16f else wideTileW\n    val tileH = wideTileW * 9f / 16f",
-        "    private val squareSide = minOf(\n        wideTileW * 9f / 16f * (1f + AerialSettings.squareIconScalePercent / 100f),\n        132.dp,\n    )\n    val tileW = if (squareTiles) squareSide else wideTileW\n    val tileH = if (squareTiles) squareSide else wideTileW * 9f / 16f",
-        "apply square enlargement to actual Home grid dimensions",
-    ),
-    (
-        "        val squareTiles = AerialSettings.firstRowSquareIcons\n        val metrics = remember(maxWidth, maxHeight, columns, oneRow, plateNames, peek, hasPlate, largeClock, clockRightNow, squareTiles) {",
-        "        val squareTiles = AerialSettings.firstRowSquareIcons\n        val squareScale = AerialSettings.squareIconScalePercent\n        val metrics = remember(maxWidth, maxHeight, columns, oneRow, plateNames, peek, hasPlate, largeClock, clockRightNow, squareTiles, squareScale) {",
-        "recompose Home grid when square scale changes",
-    ),
-])
