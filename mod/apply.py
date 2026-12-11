@@ -1631,3 +1631,21 @@ edit("app/src/main/res/values-zh/strings.xml", [
 edit("app/src/main/res/values/strings.xml", [
     ('choose 10, 20, 30 or 40 percent enlargement.', 'choose 40, 60, 80 or 100 percent enlargement.', "square scale English steps 40 to 100"),
 ])
+
+
+# Steps a owner asked for: 40/55/70/85, 40 by default.
+edit("app/src/main/java/app/orchard/tv/settings/AerialSettings.kt", [
+    (
+        '    val SQUARE_ICON_SCALE_CHOICES = listOf(40, 60, 80, 100)',
+        '    val SQUARE_ICON_SCALE_CHOICES = listOf(40, 55, 70, 85)',
+        "square scale steps 40/55/70/85",
+    ),
+])
+
+edit("app/src/main/res/values-zh/strings.xml", [
+    ('提供 40、60、80 和 100 四档。', '提供 40、55、70 和 85 四档。', "square scale Chinese steps 40/55/70/85"),
+])
+
+edit("app/src/main/res/values/strings.xml", [
+    ('choose 40, 60, 80 or 100 percent enlargement.', 'choose 40, 55, 70 or 85 percent enlargement.', "square scale English steps 40/55/70/85"),
+])
