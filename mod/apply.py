@@ -1512,5 +1512,48 @@ edit("app/src/main/java/app/orchard/tv/apps/Apps.kt", [
 ])
 
 
+# The four enlargement steps read the same on a 4K projector: widen them, and keep an older stored
+# percentage by snapping it to the nearest step instead of falling back to the default.
+edit("app/src/main/java/app/orchard/tv/settings/AerialSettings.kt", [
+    (
+        '    val SQUARE_ICON_SCALE_CHOICES = listOf(10, 15, 20, 25)',
+        '    val SQUARE_ICON_SCALE_CHOICES = listOf(10, 20, 30, 40)',
+        "wider square scale steps",
+    ),
+    (
+        '            (prefs.getFloat("square_tile_scale", 1.15f).coerceIn(1.1f, 1.25f) * 100f).roundToInt() - 100',
+        '            (prefs.getFloat("square_tile_scale", 1.2f).coerceIn(1.1f, 1.4f) * 100f).roundToInt() - 100',
+        "wider stored square scale range",
+    ),
+    (
+        '            prefs.getInt("square_icon_scale_percent", 15)',
+        '            prefs.getInt("square_icon_scale_percent", 20)',
+        "square scale default percentage",
+    ),
+    (
+        '        squareIconScalePercent = savedSquareScale.takeIf { it in SQUARE_ICON_SCALE_CHOICES } ?: 15',
+        '        squareIconScalePercent = SQUARE_ICON_SCALE_CHOICES.minByOrNull { kotlin.math.abs(it - savedSquareScale) } ?: 20',
+        "snap an older square scale to the nearest step",
+    ),
+    (
+        '    var squareIconScalePercent by mutableIntStateOf(15); private set',
+        '    var squareIconScalePercent by mutableIntStateOf(20); private set',
+        "square scale initial value",
+    ),
+])
 
+edit("app/src/main/java/app/orchard/tv/ui/home/HomeScreen.kt", [
+    (
+        '        val metrics = remember(maxWidth, maxHeight, columns, oneRow, plateNames, peek, hasPlate, largeClock, clockRightNow, squareTiles, squareScalePercent) {\n            GridMetrics(maxWidth, maxHeight, columns, oneRow, plateNames, peek, hasPlate, largeClock, clockRightNow, squareTiles)',
+        '        val metrics = remember(maxWidth, maxHeight, columns, oneRow, plateNames, peek, hasPlate, largeClock, clockRightNow, squareTiles, squareScalePercent) {\n            if (squareTiles) DiagLog.i("square tiles ${squareScalePercent}% ${columns} a row")\n            GridMetrics(maxWidth, maxHeight, columns, oneRow, plateNames, peek, hasPlate, largeClock, clockRightNow, squareTiles)',
+        "log the square scale once per geometry change",
+    ),
+])
 
+edit("app/src/main/res/values-zh/strings.xml", [
+    ('提供 10、15、20 和 25 四档。', '提供 10、20、30 和 40 四档。', "square scale Chinese steps"),
+])
+
+edit("app/src/main/res/values/strings.xml", [
+    ('choose 10, 15, 20 or 25 percent enlargement.', 'choose 10, 20, 30 or 40 percent enlargement.', "square scale English steps"),
+])
