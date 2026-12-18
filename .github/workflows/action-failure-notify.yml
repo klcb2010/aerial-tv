@@ -48,7 +48,7 @@ jobs:
           fi
 
           content="$(printf '仓库：%s\\n分支：%s\\n失败详情：%s' "$REPOSITORY" "$BRANCH" "$RUN_URL")"
-          payload="$(jq -n --arg token "$PUSHPLUS_TOKEN" --arg title "GitHub Actions运行失败通知" --arg content "$content" --arg template "markdown" '{token:$token,title:$title,content:$content,template:$template}')"
+          payload="$(jq -n --arg token "$PUSHPLUS_TOKEN" --arg title "aerial-tv构建失败" --arg content "$content" --arg template "markdown" '{token:$token,title:$title,content:$content,template:$template}')"
 
           response="$(curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
             --request POST \
