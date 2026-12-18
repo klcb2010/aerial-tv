@@ -819,8 +819,8 @@ print("[mod] update prompt resources verified")
 edit("app/src/main/java/app/orchard/tv/update/Updates.kt", [
     ("""                !sameSigner(app, ready) -> Failure.NotOfficial
 """, "", "remove signer comparison call"),
-    ("""        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
-        val info = runCatching { context.packageManager.getPackageArchiveInfo(file.path, flags) }.getOrNull() ?: return null""",
+    ("""        val flags = signerFlags()
+        val info = runCatching { context.packageManager.getPackageArchiveInfo(file.path, 0) }.getOrNull() ?: return null""",
      """        val info = runCatching { context.packageManager.getPackageArchiveInfo(file.path, 0) }.getOrNull() ?: return null""",
      "remove signer metadata extraction"),
     ("""    /** Whether [apk] is signed like this copy. Fails closed when signers cannot be read. */
@@ -828,9 +828,9 @@ edit("app/src/main/java/app/orchard/tv/update/Updates.kt", [
     internal fun sameSigner(context: Context, apk: PackageInfo): Boolean {
         val pm = context.packageManager
         fun signers(info: PackageInfo?): Set<String>? {
-            val sigs = if (Build.VERSION.SDK_INT >= 28) {
+            val sigs = (if (Build.VERSION.SDK_INT >= 28) {
                 info?.signingInfo?.let { si -> si.apkContentsSigners?.takeIf { it.isNotEmpty() } ?: si.signingCertificateHistory }
-            } else info?.signatures
+            } else null)?.takeIf { it.isNotEmpty() } ?: info?.signatures
             return sigs?.takeIf { it.isNotEmpty() }?.map { it.toCharsString() }?.toSet()
         }
         val theirs = signers(apk) ?: return false
