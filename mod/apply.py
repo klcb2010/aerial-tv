@@ -820,7 +820,7 @@ edit("app/src/main/java/app/orchard/tv/update/Updates.kt", [
     ("""                !sameSigner(app, ready) -> Failure.NotOfficial
 """, "", "remove signer comparison call"),
     ("""        val flags = signerFlags()
-        val info = runCatching { context.packageManager.getPackageArchiveInfo(file.path, 0) }.getOrNull() ?: return null""",
+        val info = runCatching { context.packageManager.getPackageArchiveInfo(file.path, flags) }.getOrNull() ?: return null""",
      """        val info = runCatching { context.packageManager.getPackageArchiveInfo(file.path, 0) }.getOrNull() ?: return null""",
      "remove signer metadata extraction"),
     ("""    /** Whether [apk] is signed like this copy. Fails closed when signers cannot be read. */
