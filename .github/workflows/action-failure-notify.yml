@@ -42,26 +42,23 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ -z "$PUSHPLUS_TOKEN" ]; then
+          if [[ -z "${PUSHPLUS_TOKEN:-}" ]]; then
             echo "::error::未配置仓库 Secret PUSHPLUS_TOKEN，无法发送失败通知。"
             exit 1
           fi
 
-          content="$(printf '**Actions运行失败通知**\\n\\n仓库：%s\\n分支：%s\\n失败详情：[%s](%s)' "$REPOSITORY" "$BRANCH" "$RUN_URL" "$RUN_URL")"
+          content="$(printf '仓库：%s\\n分支：%s\\n失败详情：%s' "$REPOSITORY" "$BRANCH" "$RUN_URL")"
+          payload="$(jq -n --arg token "$PUSHPLUS_TOKEN" --arg title "GitHub Actions运行失败通知" --arg content "$content" --arg template "markdown" '{token:$token,title:$title,content:$content,template:$template}')"
 
-          payload="$(jq -n \\
-            --arg token "$PUSHPLUS_TOKEN" \\
-            --arg title "Actions运行失败通知" \\
-            --arg content "$content" \\
-            --arg template "markdown" \\
-            '{token:$token,title:$title,content:$content,template:$template}')"
+          response="$(curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
+            --request POST \
+            --url "https://www.pushplus.plus/send" \
+            --header "Content-Type: application/json" \
+            --data "$payload")"
 
-          curl --fail --silent --show-error \\
-            --retry 3 --retry-all-errors --retry-delay 2 \\
-            --request POST \\
-            --url "https://www.pushplus.plus/send" \\
-            --header "Content-Type: application/json" \\
-            --data "$payload"
-
-          echo
+          echo "$response"
+          if ! jq -e '(.code == 200) or (.code == "200")' <<<"$response" >/dev/null; then
+            echo "::error::PushPlus API 未返回成功状态。"
+            exit 1
+          fi
           echo "[OK] PushPlus failure notification sent"
