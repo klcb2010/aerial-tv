@@ -11,6 +11,7 @@ on:
       - "README.*"
       - "docs/**"
       - ".github/workflows/**"
+      - "version.txt"
   # 定时任务只检查上游是否发布了新 Release，不跟踪上游普通代码提交。
   schedule:
     - cron: "17 */6 * * *"
