@@ -2,7 +2,36 @@
 
 写给接手 Aerial 的人或 AI。先读这份，再读 [ARCHITECTURE.md](ARCHITECTURE.md) 和 [devices/](devices/)。
 
-## 现状（2026-12-18 巡检，未发版）
+## 现状（2026-12-21 巡检，未发版）
+
+- 全量巡检：归类在 `local/triage/2026-12-21-full.md`，回复 `replies-2026-12-21.py` 和 `replies-2026-12-21b.py`（51 条已发，`posted-2026-12-21.txt`）。关了 19 个：#2028（用户确认修好）、#2058（1.92 上的卡死，升级后没再出现）、#2065（同 #1839）、#2066 #2070（实测报告，已进 README 机型表）、#2089（报告是 HaloTV 的，结论进了创维笔记）、#1934（普通版在索尼 Google TV 上也设不成默认桌面），以及 12 个最后是维护者、10 天以上没消息的（#1946 #1945 #1932 #1928 #1922 #1920 #1958 #1951 #1937 #1966 #1654 #1647）。enhancement：#2064 #2068 #2079 #2082 #2087 #2036。PR 都没合：#2073（夹带调试代码、去掉 `lastWindow` 的 `@Volatile`，请拆开）、#2074（播放器改快照状态、无关改动，没有真机证据）、#2076（XGIMI 兼容和设置 PIN 功能混在一起，请拆开）、#2077（安装/还原脚本和 provider，交户主决定）、#2075（功能轮次）。收尾又拉了一遍（`raw-2026-12-21b`），补回了漏掉的 #2078 和 PR #2075；最后是用户的 43 条其余都是前几轮定过的。
+- **自己的改动**（每个一个提交，在本地 main，**还没推送**）：
+  - #2083 Lite 时钟屏保「星期」顶部被切（TCL C3A Pro）：屏保里放时钟的框和文字一样大，中文字比数字高出一截被裁掉。`ClockView.pad`，屏保里四周留 24 px（4003303）。
+  - #2045 安卓 6 小米：关键帧在 App 里解出来了，但存图（JPEG + 磨砂）要几百毫秒，回桌面时被取消，影片位置没记下，每次从同一个位置（35581）重放。现在解出来先 `showLiveFrame` + `leaveLiveFilm`，`useLiveFrame` 放进 `NonCancellable`（8416ba4）。
+  - #2084 TCL 75V2（m7221）设置齿轮没反应：固件改写启动请求（#590）。`bareOnRewritingFirmware`：`persist.sys.launcher.component` 非空时，带组件的 MAIN intent 只发组件（8525c60）。
+  - #2080 小米儿童桌面按返回后停在 PatchWall：`allowStockLauncher(place = KidsHomeActivity)`，看到过 place 之后原桌面的 home activity 出来就结束放行（e778463）。
+  - #2088 雷鸟 T966D5 唤醒后开机信号源 HDMI1 被 1.3 s 后拉回：`com.tcl.tv` 不是应用列表里的 App，`stockHomeRecheck` 当成了原桌面。现在设了开机信号源且 `BootOpen.openedWithin(since)` 时不拉回（a5a0dd9）。
+  - #2085 创维 8R710_P8F：ADB 改 device profile 后要重启守护才生效。`ConfigReceiver` 写成功后 `HomeGuardService.profileChanged()` 立刻 `updateKeyFilter()`（d4011a5）。
+  - #1786 海尔 tl1：磁贴和控制中心信号源列表打开海尔信号源页（`com.haier.tv.menusetting/.RootActivity`，带 `sourceid`）前，先在后台线程 `TvControlManager.SetSourceInput` 切到对应的 HDMI（`SourceInput` 序号 = HW 号），再开页面（`DroidlogicTvControl.openHaier`，3e9865e）。
+  - 文档：README 两份加 TCL 65P8L（注明报告人停用了原桌面、不建议）和 65V6EA（appops `write-settings`）（3682001）；创维笔记补 8R710_A6E 的 `model.*` 重启后保留、9R101_Q53L 开机、8R710_P8F 主页键（6d1ac97）。
+- **验证**：standard 和 Lite 单测 410 个全过，Lite lint 0 错误，三个 release 包编译通过，签名 e089…。
+  - 小米 MFTR0：193 + 31.dm，`speed-profile / install-dm`。selftest 全过（从设置 0.3 s 回 Aerial，8 个信号源）。#2080 实测通过：「儿童」磁贴进 KidsHomeActivity 被放行，按返回回到 PatchWall 时日志 `visit over (left .business.kiddesk.KidsHomeActivity for …MainActivityUserMode)`，0.04 s 后 Aerial 回到前台（MFTR0 上第一次返回不退出儿童桌面，第二次才退）。#2045：临时 `film_in_app true` + `aerial:live`，打开设置、看到 decoded 就按主页键，三轮影片位置 7517 → 16750 → 26138 一直往前，每次都是 `left on its key frame`；这台回桌面约 0.9 s，比存图慢，报告人那种取消竞争没完全复现。测完已还原 `film_in_app` 自动和原来的照片壁纸（回读确认）。屏保接力录屏 661 帧没有黑帧，退出后焦点在 Aerial。`logcat -b crash` 里没有 Aerial。
+  - TCL MT5879：临时 versionCode 194（2.33-test，没提交）guard 包，`tcast-push.py` 推送，截图确认焦点在「同意」后才确定，compile speed。walleve 两个服务和 AerialDream 都在。selftest 全过（从浏览器 0.3 s 回 Aerial，7 个信号源）。屏保录屏 29 帧，没有黑帧，退出后焦点回到 Aerial，crash 里没有 Aerial。
+- **没在真机上验证的**：#2083（Lite，没看实际画面）、#2084、#2088、#2085、#1786（手上都没有这几台）；#2045 的取消竞争没完全复现。#2088 没在 TCL 上设开机信号源测。
+- **TCL 上装着测试包 194，下次发版 versionCode ≥ 195，Lite ≥ 56（Lite 这轮有改动）。**
+- #2072 小米 MFTR0 安卓 11 / OS1：电视界面上的「关机」按钮走 `mitvGotoSleepByStr → killAllThirdApp` 无条件强停第三方 App，Aerial 重建要约 4.1 s；遥控器待机和重启已经是 0 秒。报告人建议在 `STR_BOOT_COMPLETED` 时提前拉起，我们的 MFTR0 是安卓 14，测不了，没改。（`docs/devices/xiaomi-mitv-mftr0.md` 有别的会话的未提交改动，这条先记在这里，之后再挪过去。）
+- 在等用户：#2040（先打开别的 App 再装能不能绕开 system_server 崩溃，可以的话考虑 App 内更新先切走）、#2069、#2063、#2067、#2071、#2081、#2085（第三方 App 里按主页键时有没有 `filtering keys`）、#2086（1080p 会不会还抢解码器）、#2061、#2060、#2059、#1880（冷启动时 SourceService 切源能否恢复声音，能的话 Lite 开机切一次）。
+
+## 现状（2026-12-18 2.33 发版）
+
+- **2.33（versionCode 193）+ Aerial Lite 1.53（55），2026-12-18 发布**（[v2.33](https://github.com/pengchujin/aerial-tv/releases/tag/v2.33)）：下面一节的全部改动。clean 编译，三个包签名 e089…6685，standard 和 Lite 单测 410 个全过。
+  - 小米 MFTR0：`install-multiple -r` + 31.dm（`speed-profile / install-dm`）。selftest：守护正常，从设置 0.3 s 回 Aerial，8 个信号源。`logcat -b crash` 里没有 Aerial。
+  - TCL MT5879（这次开机了）：`tcast-push.py` 推 guard 包，截图确认焦点在「同意」后才确定，然后 compile speed。两个 walleve 服务、守护和 AerialDream 都还在。selftest：守护正常，从浏览器 0.3 s 回 Aerial，7 个信号源。`PREVIEW_SCREENSAVER` 录屏：进屏保时加了当天的新片（`aerial films now …`，当天第一次屏保，本该如此），录到的帧里没有黑帧（TCL 上 screenrecord 只有约 1.6 帧/秒），按上键退出后焦点回到 Aerial，`logcat -b crash` 里没有 Aerial。
+  - 官网已部署：两个域名的 version.txt 是 v2.33，notes.json 第一条是 2.33；三个 APK 从两个域名下载回来，MD5 和 Release 一致。
+  - #2045 #2056 #2021 #1786 和 PR #2052 #2053 贴了发布链接（`local/triage/release-2.33-posts.py`），issue 留着等确认。
+  - 两台现在装的都是正式包 2.33（193）。**下次发版 versionCode ≥ 194，Lite ≥ 56。**
+
+## 现状（2026-12-18 巡检，已随 2.33 发布）
 
 - 全量巡检：归类在 `local/triage/2026-12-18-full.md`，回复 `replies-2026-12-18.py`（27 条已发，`posted-2026-12-18.txt`）。关了 11 个：#2057（和 #2058 同一台）以及 10 个最后是维护者、12 天没消息的（#1618 #1712 #1888 #1897 #1904 #1908 #1909 #1914 #1917 #1918）。#1956 12-16 那条「主页键来自 HDMI-CEC」的说法错了，已在原评论后加更正，并重新回复（`oneTouchPlay` 是系统处理主页键时顺带发的）。#2023 用户确认修好，又提了新建议，所以加 enhancement 留着。在等用户补信息：#2058 #2059 #2034 #1880 #1956 #1823。收尾时又拉了一遍（`raw-2026-12-18b`），没有新的 issue；最后是用户发言的 41 条都是前几轮定过的（功能轮次、等户主定）。
 - **合入 PR**：#2052（安卓 5/6 航拍：206 响应的长度按文档总长算，df4f773）、#2053（手机上传照片时等写入成功再放进相册，同一毫秒顺延文件名，App 和 Lite 共用 `PhotoUpload.kt`，a4a5a02）。
@@ -13,9 +42,9 @@
   - #1786 海尔 tl1（Amlogic）：新加 `DroidlogicTvControl`，manifest 里可选声明 `droidlogic.tv.software.core`，`ConfigReceiver --ez droidlogic_probe true` / `--es droidlogic_source HDMI2` 从 ADB 调 `TvControlManager`，诊断 Inputs 段写明这个类在不在（f4b3cfd）。磁贴没改，等报告人测出结果再说。
 - **验证**：standard 单测和 Lite 单测全过（410 个，含两个 PR 新加的），Lite lint 通过，release 编译通过。
   - 小米 MFTR0：装测试包 192（2.32-test）+ 31.dm，状态 `speed-profile / install-dm`。selftest：守护正常，从设置 0.4 s 回 Aerial，8 个信号源。#2045：`film_in_app true` 走安卓 6 那条路，打开设置和 AIDA64，帧在 `onStop` 之后才解出来，照样用上，回首页从离开的位置接着放；测完 `film_in_app default` 恢复。壁纸本来就是 `aerial:live`，没改。屏保接力录屏，没有黑帧，退出后焦点回到 Aerial。`droidlogic_probe` 回复 not on the class path（MTK，本该如此）。`logcat -b crash` 里没有 Aerial。
-  - **小米上现在装的是测试包 192**。
+
 - **没在真机上验证的**：#2056（手上没有 MStar 解码器的电视）、#2021、#1786、PR #2052（安卓 5/6）、PR #2053（没在电视上实际上传照片）。TCL MT5879 这次连不上（ping 不通，应该是关机了），TCL 上什么都没回归。
-- **下次发版 versionCode ≥ 193**（小米装了 192 测试包），Lite ≥ 55（Lite 共用 #2021 和 #2053 的改动，要一起加）。
+- （已随 2.33 发布，两台都装了正式包。）
 
 ## 现状（2026-12-16 2.32 发版）
 
