@@ -304,6 +304,7 @@ jobs:
         env:
           UPSTREAM_RELEASE_TAG: ${{ steps.upstream_release.outputs.tag }}
           NEW_UPSTREAM_RELEASE: ${{ steps.upstream_release.outputs.new_release }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
 
@@ -323,6 +324,7 @@ jobs:
               --retry 3 --retry-delay 2 --retry-max-time 30 \
               --output "$response_file" --write-out '%{http_code}' \
               -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer $GH_TOKEN" \\
               -H "X-GitHub-Api-Version: 2022-11-28" \
               "https://api.github.com/repos/pengchujin/aerial-tv/releases/tags/$UPSTREAM_RELEASE_TAG")"
 
