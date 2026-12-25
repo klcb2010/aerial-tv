@@ -76,9 +76,9 @@ jobs:
           # Reuse the authenticated latest-release response for the notes below.
           # This avoids a second API request and its separate rate-limit failure point.
           notes_delimiter="$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
-          printf 'body<<%s\\n' "$notes_delimiter" >> "$GITHUB_OUTPUT"
+          printf 'body<<%s\n' "$notes_delimiter" >> "$GITHUB_OUTPUT"
           jq -r '.body // ""' "$response_file" >> "$GITHUB_OUTPUT"
-          printf '%s\\n' "$notes_delimiter" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$notes_delimiter" >> "$GITHUB_OUTPUT"
           if [[ "$release_tag" == "$previous_tag" ]]; then
             echo "new_release=false" >> "$GITHUB_OUTPUT"
             echo "No new upstream Release ($release_tag); skip sync, build and publish."
@@ -325,7 +325,7 @@ jobs:
           # The authenticated upstream-release check already returned the full Markdown body.
           # Reuse it here instead of making another GitHub API request.
           if [[ -n "$UPSTREAM_RELEASE_TAG" ]]; then
-            printf '%s\\n' "$UPSTREAM_RELEASE_NOTES" > upstream-release-notes.md
+            printf '%s\n' "$UPSTREAM_RELEASE_NOTES" > upstream-release-notes.md
             echo "Copied upstream Release notes for $UPSTREAM_RELEASE_TAG."
           fi
 
