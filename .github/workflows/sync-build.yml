@@ -315,8 +315,8 @@ jobs:
           基于 pengchujin/aerial-tv，上游同步与本仓库 mod/ 定制补丁均已应用。
           EOF
 
-          # For scheduled upstream releases, copy the complete original Markdown body.
-          if [[ "$NEW_UPSTREAM_RELEASE" == "true" ]]; then
+          # Whenever an upstream tag is known (new release or manual recovery), copy its original Markdown body.
+          if [[ -n "$UPSTREAM_RELEASE_TAG" ]]; then
             response_file="$(mktemp)"
             trap 'rm -f "$response_file"' EXIT
 
