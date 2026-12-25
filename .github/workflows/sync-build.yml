@@ -72,6 +72,13 @@ jobs:
           }
           previous_tag="$(cat .github/upstream-release.txt 2>/dev/null || true)"
           echo "tag=$release_tag" >> "$GITHUB_OUTPUT"
+
+          # Reuse the authenticated latest-release response for the notes below.
+          # This avoids a second API request and its separate rate-limit failure point.
+          notes_delimiter="$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
+          printf 'body<<%s\\n' "$notes_delimiter" >> "$GITHUB_OUTPUT"
+          jq -r '.body // ""' "$response_file" >> "$GITHUB_OUTPUT"
+          printf '%s\\n' "$notes_delimiter" >> "$GITHUB_OUTPUT"
           if [[ "$release_tag" == "$previous_tag" ]]; then
             echo "new_release=false" >> "$GITHUB_OUTPUT"
             echo "No new upstream Release ($release_tag); skip sync, build and publish."
@@ -303,8 +310,8 @@ jobs:
         shell: bash
         env:
           UPSTREAM_RELEASE_TAG: ${{ steps.upstream_release.outputs.tag }}
+          UPSTREAM_RELEASE_NOTES: ${{ steps.upstream_release.outputs.body }}
           NEW_UPSTREAM_RELEASE: ${{ steps.upstream_release.outputs.new_release }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
 
@@ -315,26 +322,10 @@ jobs:
           基于 pengchujin/aerial-tv，上游同步与本仓库 mod/ 定制补丁均已应用。
           EOF
 
-          # Whenever an upstream tag is known (new release or manual recovery), copy its original Markdown body.
+          # The authenticated upstream-release check already returned the full Markdown body.
+          # Reuse it here instead of making another GitHub API request.
           if [[ -n "$UPSTREAM_RELEASE_TAG" ]]; then
-            response_file="$(mktemp)"
-            trap 'rm -f "$response_file"' EXIT
-
-            http_status="$(curl --silent --show-error --location \
-              --retry 3 --retry-delay 2 --retry-max-time 30 \
-              --output "$response_file" --write-out '%{http_code}' \
-              -H "Accept: application/vnd.github+json" \
-              -H "Authorization: Bearer $GH_TOKEN" \\
-              -H "X-GitHub-Api-Version: 2022-11-28" \
-              "https://api.github.com/repos/pengchujin/aerial-tv/releases/tags/$UPSTREAM_RELEASE_TAG")"
-
-            if [[ "$http_status" != "200" ]]; then
-              echo "::error::Failed to fetch upstream Release notes (HTTP $http_status)."
-              jq -r '.message // .' "$response_file" 2>/dev/null || cat "$response_file"
-              exit 1
-            fi
-
-            jq -er '.body // ""' "$response_file" > upstream-release-notes.md
+            printf '%s\\n' "$UPSTREAM_RELEASE_NOTES" > upstream-release-notes.md
             echo "Copied upstream Release notes for $UPSTREAM_RELEASE_TAG."
           fi
 
