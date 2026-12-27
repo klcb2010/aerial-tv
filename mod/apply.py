@@ -1649,3 +1649,23 @@ edit("app/src/main/res/values-zh/strings.xml", [
 edit("app/src/main/res/values/strings.xml", [
     ('choose 40, 60, 80 or 100 percent enlargement.', 'choose 10, 25, 40, 55, 70 or 85 percent enlargement.', "square scale English steps 40/55/70/85"),
 ])
+
+
+# Use a subtle 10% enlargement for fresh installs; keep any previously saved choice.
+edit("app/src/main/java/app/orchard/tv/settings/AerialSettings.kt", [
+    (
+        '    var squareIconScalePercent by mutableIntStateOf(40); private set',
+        '    var squareIconScalePercent by mutableIntStateOf(10); private set',
+        "square scale default 10",
+    ),
+    (
+        '            prefs.getInt("square_icon_scale_percent", 40)',
+        '            prefs.getInt("square_icon_scale_percent", 10)',
+        "square scale preference default 10",
+    ),
+    (
+        '        squareIconScalePercent = SQUARE_ICON_SCALE_CHOICES.minByOrNull { kotlin.math.abs(it - savedSquareScale) } ?: 40',
+        '        squareIconScalePercent = SQUARE_ICON_SCALE_CHOICES.minByOrNull { kotlin.math.abs(it - savedSquareScale) } ?: 10',
+        "square scale fallback 10",
+    ),
+])
