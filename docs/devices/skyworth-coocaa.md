@@ -18,6 +18,7 @@
 | 松下 TH-55HX560C（创维代工，天赐系统，GX580C，m7221） | Android 8.0 | 主页键、返回都能回 Aerial；`TvInputManager` 一个信号源都没有，控制中心显示「没有可用的信号源」。还不知道天赐切信号源的接口 | #370 |
 | 8R134 / 8R145、K3 Pro 等 | Android 11 | 见 #43、#155：开机先进自家桌面，切信号源时经过 `com.tianci.tv/.SkyLauncher` | #43、#155 |
 | 1AA46_V58FP（酷开） | Android 9 | 默认开机 `Boot Denial: startProcessLocked()` 拦 Aerial 自启且重置 `accessibility_enabled=0`；报告人实测在电视「设置 → 应用 → 应用启动管理」中把 Aerial 设为「允许后台自启动 / 保持后台运行」（不要选「不处理」）后，开机 0 次拦截、`accessibility_enabled=1`，冷启动直达 Aerial | [#1891](https://github.com/pengchujin/aerial-tv/issues/1891) |
+| 1AA49_V58FP（T963，t5fl，固件 20260116） | Android 9 | 和上一行同一个机芯（`skyT963_1AA46`）、同样的 `Boot Denial`：开机和待机唤醒后停在酷开桌面，无障碍被清空；守护活着时实体遥控器的主页键能回 Aerial。「应用启动管理」有没有用还在等报告人试 | [#2169](https://github.com/pengchujin/aerial-tv/issues/2169) |
 
 ## 创维 / 酷开 K3 7T634_P3H（mt9633 / mt9952，Android 13）：1.87 复测（2026-11-08，#864）
 
@@ -139,7 +140,7 @@ Aerial 1.69 standard 版，固件 `TQ1A.230205.002 / eng.www-da.20260205.170347`
 - 8R710_P8F 后续（#2085，2.34，报告人实测）：用 `sendevent` 走硬件按键后，在 Aerial 和第三方 App 里按主页键都不闪；上一条「第三方 App 仍先露桌面」是 `adb shell input keyevent 3` 的假象，它绕过了无障碍按键过滤。待机唤醒后 Aerial 没起来是另一件事：酷开进 STR 待机时 `com.tianci.system` 的 `SuspendHandler.killAllNormalProcess()` 强停 Aerial，守护也从无障碍列表里消失，`stopped=true` 的包收不到开机广播。保护名单会读 `persist.service.homepage.pkg`：开机后 `setprop` 成 `app.orchard.tv`，待机就不杀，唤醒后守护还在；但重启时固件按只读的 `/factory` 配置把它改回 `com.coocaa.aigc.home`，每次冷启动都要重设。App 自己写不了这个属性，也挡不住强停。冷重启本身正常。
 - 8H57_H5（#981，报告人的 logcat 和 `ps`）：酷开屏保开始时（`sky.action.dream.startSkyDream`），`com.skyworth.android.skyRMService`（system 用户）强停 Aerial，守护跟着停，之后按主页键先到酷开桌面。App 这边拦不住；变通是关掉电视自己的屏保 / 名画，只用 Aerial 的屏保。
 - 8R145_P3DM（Android 11）：`SkyProcManager` 会强停「不可见的非系统应用」，从 Aerial 打开别的 App 后 Aerial 就被杀，这时按主页键先到酷开桌面，等复活约 20–30 秒才回 Aerial（#106 的日志）。目前没有办法。
-- 创维/酷开 Whaley 55D2UK（helios，MStar，Android 5.0.2，arm64）：standard 版能装能接管，原桌面 `com.helios.guide` priority 1，设不成默认桌面，靠守护（主页键约 4 秒、先闪原桌面）；信号源走微鲸的 `com.whaley.tv.tvplayer.ui/.RootActivity`；亮度 `screen_brightness` 可调（#457）。 微鲸的设置按 `Data` 打开对应页面：`am start -a heliossetting.action.applaunch -n com.helios.setting/com.helios.activity.StartActivity --es Data "page=network"`（#2159 报告人实测；还有 `page=network_wireless`、`page=bluetooth` 等）。main 上（2.37 之后）网络按钮带这个参数，Lite 同样；只在安卓 5 模拟器上用仿真的包确认参数送到了，没有微鲸真机验证。
+- 创维/酷开 Whaley 55D2UK（helios，MStar，Android 5.0.2，arm64）：standard 版能装能接管，原桌面 `com.helios.guide` priority 1，设不成默认桌面，靠守护（主页键约 4 秒、先闪原桌面）；信号源走微鲸的 `com.whaley.tv.tvplayer.ui/.RootActivity`；亮度 `screen_brightness` 可调（#457）。 微鲸的设置按 `Data` 打开对应页面：`am start -a heliossetting.action.applaunch -n com.helios.setting/com.helios.activity.StartActivity --es Data "page=network"`（#2159 报告人实测；还有 `page=network_wireless`、`page=bluetooth` 等）。2.38 起网络按钮带这个参数，Lite 同样；只在安卓 5 模拟器上用仿真的包确认参数送到了，没有微鲸真机验证。
 
 - 5S09_A3（Tianci，MStar maserati，Android 6，#895，报告人在电视前核对）：`screen_brightness` 能写、`mActualBacklight` 跟着变，但面板亮度不变；背光在 `com.tianci.setting/.activity.PictureSoundSetting`（图像与声音）里，酷开自己调背光时 Settings 不变。没有 `com.skyworth.setting`。1.71 起 devices.json 标 `ignoresScreenBrightness`，亮度按钮打开这个页面。信号源：TvInputManager 为空，控制中心「信号源」打开 `coocaa.intent.action.SOURCE_DIALOG` 能切；切换由 `com.tianci.tv/.SkyLauncher` 带 extras 完成，报告人试的 `source`/`sourceIndex`/`inputSource`/`index` 都不行；HDMI 1 = 23，HDMI 2 = 24。
 - 6S58_K6S（MStar，#2021，报告人 Agent 实测）：有 `com.mstar.android.jar`，但系统服务里没有 `mstar.TvManager`，`TvManager.getInstance()` 在后台线程等 16 秒才失败，控制中心的亮度行也跟着等。main 上（未发版）`VendorBacklight` 先查 `ServiceManager.listServices()`，没有 tvmanager 就跳过，亮度按钮仍跳到系统图像设置。另有 `android.ITVService`、`mstar.miPWM` 两个服务，没有接口定义，没往下做。没有真机验证。
@@ -324,3 +325,15 @@ Aerial 是默认桌面、守护绑定，主页键正常；但重启后一分钟�
 ## 7AA49_P3DGT（T963，安卓 9，#2137 #2161）开机停在原桌面
 
 报告人 2.37 上主页键已稳定，开机仍要按一次主页键。#2161 的日志是升级前那次开机（2026-12-27 20:22）：原桌面开机后 25.4 秒到前台，Aerial 自己约 0.4 秒后发起启动，28.4 秒到前台，没有 `Boot Denial`。升级后的开机还没有日志；「应用启动管理」有没有用也还不知道。
+
+## 3A233_P3F（酷开 43P3F，安卓 14，#2163，2.36）
+
+关机重启后回到原桌面。报告人的 Agent 查到固件开机时把 `persist.service.homepage.pkg/.cls` 写回 `com.tianci.movieplatform` / `com.coocaa.homepage.vast.HomePageActivity`；App 写不了这组属性，报告人用电脑上的脚本在开机后改回来。还没有开机后的诊断，不知道守护为什么没接管。
+
+## 5S21（50K2、7626K2，`sky638_5s21`，MStar monet，安卓 5.1.1，1 GB，PR #2171）：信号源
+
+- `TvInputManager` 没有输入，也没有 `com.skyworth.tv`、`com.mstar.tvsetting` 这类能打开某个口的页面。`com.mstar.android.tv.TvCommonManager` 不要权限就能读、能切（`setInputSource`）。
+- `getSourceList()` 不可靠：从来不含 HDMI / HDMI2（插没插东西都一样），反而有这台没有的 VGA；`GetInputSourceStatus()` 全是 false。真实的口是按信号源键出来的原生面板核对的：HDMI1、HDMI2/MHL、视频、模拟电视、地面数字，写在 `devices.json` 的 `mstarPorts`。
+- 切换以后 Aerial 自己的窗口还盖着画面；`moveTaskToBack` 没用（Aerial 是默认桌面，马上又被拉起来）。要打开 `com.tianci.tv/.SkyLauncher`，它在前台时显示当前信号源。
+- 顺序要先切换再打开：反过来时 Aerial 退到后台可能先被回收，切换就丢了。
+- 作者在电视上逐个打开验证的是 PR 里的写法；合入时改了入口位置和端口清单的来源（`system/MstarSources.kt`），改完还没有在这台上复测。

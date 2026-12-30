@@ -2,13 +2,44 @@
 
 写给接手 Aerial 的人或 AI。先读这份，再读 [ARCHITECTURE.md](ARCHITECTURE.md) 和 [devices/](devices/)。
 
-## 现状（2026-12-28 巡检，**未发布**）
+## 现状（2026-12-30 巡检，未发布）
+
+- 全量巡检（327 issue、76 PR）：归类在 `local/triage/2026-12-30-full.md`，回复 `replies-2026-12-30.py`（23 条 issue、3 条 PR，`posted-2026-12-30.txt`）。关 9 个 issue：#2159 #2160（用户确认）、#2174（占用白名单包名，和原则冲突）、#2126（VIDAA 固件限制）、#744 #884 #1555（一两个月没回）、#2021 #2056（2.33 发布 12 天没有新反馈）。
+- **自己的改动**（都已推到 main；三处都是完整版才有的代码或 Lite 本来就对，Lite 不用改）：
+  - **#2178 第一次打开 Jellyfin 约 2 秒后被拉回**（d23cdbcf）：App 用 `FLAG_ACTIVITY_TASK_ON_HOME` 打开下一页时，安卓把原桌面的任务挪上来，Aerial 的任务被 `recent-task-trimmed` 清掉，守护当成「清空后台」把 Aerial 拉到 App 前面。现在先看前台是不是 App（`appStillInFront`），是就不动。
+  - **#2172 在 App 里关机，再开机没回第一排**（c88255c0，#2154 没改全）：海信等电视按电源键先回主页再熄屏。回主页 10 秒内熄屏的按「在 App 里关机」算（`offFromApp`）。代价：自己按主页键退出后 10 秒内关电视，也会回第一排。
+  - **#2167 keep_adb 自己关掉**（90a17236）：Aerial 首页已在前台 3 秒以上时，ADB 被关不算户主关的，照样写回。
+- **PR #2171**（lingion，酷开 5S21 信号源）：摘进 main（5ecd7c2b 保留作者），另加 fcf58c1b：只在有 `com.tianci.tv/.SkyLauncher` 时用、排在所有来源最后、端口清单改成 `devices.json` 的 `mstarPorts`、切换和打开放在一个后台线程。没要它的 workflow 文件和多出来的磁贴。PR 已关。
+- 没合：#2177（左右键跨行循环，和 #522 一样是交互改动）、#2179（首页时钟固定不动），等功能轮次，户主定。
+- 文档（a1f66220）：MFTP0 不再叫「低内存机型」（#2175）；VIDAA 改回属性的触发条件是打开海信自己的桌面，不是更新（#2126）；`mstarPorts` 写进 adapt.md；README 加 5S21、1AA49_V58FP；创维笔记加 1AA49_V58FP、3A233_P3F、5S21。**`site/` 改了，官网要等发版时 `deploy-site.sh` 才更新。**
+- **验证**：三个 release 包编译通过，签名 e089…，standard、guard 单测各 440 个、Lite 9 个全过，Lite lint 通过。
+  - 小米 MFTR0（同版本号 202 的测试包 + 同名 31.dm，`speed-profile / install-dm`）：#2178 用仿真 App（和 Jellyfin 同样的标志，再多开一个任务才触发清理）对比，2.38 两次都被拉回，新包两次都留在 App；移除 Aerial 的任务、露出原桌面时照样拉回。selftest 从设置 0.4 s 回 Aerial，信号源打开 7 个。照片屏保进出正常，进入时黑底 0.7 秒，装回 2.38 录的是 0.6 秒，不是这轮带来的。
+  - TCL MT5879（`tcast-push.py`，截图确认焦点在「同意」后才确定，compile speed）：两个 walleve 服务、守护、AerialDream 都在；selftest 从浏览器 0.4 s 回 Aerial，7 个信号源。航拍屏保进入没有黑帧，录屏在退出前就到时间了，退出只看了日志。
+  - 安卓 13 Google TV 模拟器：#2172、#2167 新旧包对比，确认改好；停在设置页时关 ADB 仍不写回。
+  - #2162 小米授权弹窗：MFTR0 安卓 14 上守护开着，弹窗马上盖在 Aerial 上，没复现。
+  - 两台 crash 里都没有 Aerial，测完户主的设置没变，仿真 App 已卸载。
+- **没在真机上验证的**：#2172 用遥控器电源键、#2167 在 ASTP0 上待机唤醒、#2178 用 Jellyfin 本身、5S21 上合入后的写法（作者测的是 PR 原来的写法）。待机和重启没测。
+- **等回复**：#2176 当贝 X9 Pro 重启后主页键出当贝桌面（要问题还在时的守护状态）；#2169 #2163 酷开（试「应用启动管理」）；#2166 乐视 Hi3751V560（要信号源面板的 activity）；#2162；#2132（报告人在做关守护对照）；#2170。
+- 两台现在装的是这一轮的测试包，版本号仍是 202 / 2.38。**下次发版 versionCode ≥ 203，Lite ≥ 61（这轮没改 Lite 的代码，可以不升）。**
+
+## 现状（2026-12-28 2.38 发版）
+
+- **2.38（versionCode 202）+ Aerial Lite 1.58（60），2026-12-28 发布**（[v2.38](https://github.com/pengchujin/aerial-tv/releases/tag/v2.38)）：下面一节的全部改动。clean 编译，三个包签名 e089…6685，standard、guard 单测各 432 个、Lite 9 个全过，Lite lint 通过。
+- **安装和回归**（装的 APK 和 Release 的 MD5 一致）：
+  - 小米 MFTR0：`install-multiple -r` + 同名 31.dm（`speed-profile / install-dm`），selftest（INPUTS=1）从设置 0.4 s 回 Aerial，打开的 7 个信号源截图都对；照片屏保进出正常，进入时仍有短暂黑底（之前就有）。
+  - TCL MT5879：`tcast-push.py` 推 guard 包，截图确认焦点在「同意」后才确定（`speed-profile`）；两个 walleve 服务、守护都在；selftest 从浏览器 0.3 s 回 Aerial，7 个信号源截图都对；航拍屏保进出没有黑帧。
+  - 两台 crash 里都没有 Aerial，测完对比过设置，户主的设置没变。待机和重启没测。「桌面」磁贴和网络按钮是用同一份代码的测试包测的，正式包没有重测。
+- 官网已部署：两个域名的 version.txt 是 v2.38，三个 APK 的 MD5 和 Release 一致，`/diag/aerial-710.apk` 还在。
+- #2157 #2159 贴了发布链接（`local/triage/release-2.38-posts.py`），issue 留着等确认。
+- 两台现在装的都是正式包 2.38（202）。**下次发版 versionCode ≥ 203，Lite ≥ 61。**
+
+## 现状（2026-12-28 巡检，已随 2.38 发布）
 
 - 全量巡检：归类在 `local/triage/2026-12-28-full.md`，回复 `replies-2026-12-28.py`（12 条 issue、1 条 PR，`posted-2026-12-28.txt`）。关 4 个：#2098（用户确认 2.37 修好）、#2161（和 #2137 同一台）、#1822（极米 H3 固件限制）、#1997（13 天没回）。没有新 PR。
 - **自己的改动**（都已推到 main，Lite 同步）：
   - #2157 小米 ANTL0「桌面」磁贴黑屏（14c5e693）：PatchWall 的启动入口挂在内置的当贝音乐欢迎页上时，改开它的桌面页（`StandIn.homeBehind`）。
   - #2159 微鲸「网络」按钮打开的是设置首页（b9b2856f）：带上 `Data=page=network`。
-- **PR #872**（海信 70V1F-S）：10 月底答应合、后来漏了。不需要 root 的结论压缩后写进 `docs/devices/hisense-vidaa.md`（f03c2d8f，带作者署名）；root 那部分（利用 `autorun`、改 `/system`）**等户主定要不要收**，PR 留着。
+- **PR #872**（海信 70V1F-S）：10 月底答应合、后来漏了。不需要 root 的结论压缩后写进 `docs/devices/hisense-vidaa.md`（f03c2d8f，带作者署名）；root 那部分（利用 `autorun`、改 `/system`）**户主 2026-12-28 决定不收**，PR 已回复并关闭。
 - 文档：README 机型表加 OPPO S1（装 guard 版，#664）；K9 笔记开头写明只适用于 K9（#2160）；创维 SWTV-25CN-P、7AA49_P3DGT 笔记。
 - **验证**：三个 release 包编译通过，签名 e089…，standard、guard 单测各 432 个、Lite 9 个全过，Lite lint 通过。
   - 安卓 5 模拟器（aerial21）：装了两个仿真包（入口写法和 #2157 相同的 PatchWall、只打印收到参数的微鲸设置），官方 2.37 和新包前后对比，两处都从错的页面变成对的；Lite 新包两处也对。测完卸载了仿真包。
@@ -18,7 +49,6 @@
 - **没在真机上验证的**：#2157（没有 ANTL0）、#2159（没有微鲸）。
 - **顺带看到，没改**：MFTR0 上小米的 Wi-Fi 页打开时把 `global enable_wifi_autojoin` 写成 0，按返回退出时写回 1；按主页键离开时设置进程直接退出，来不及写回，就一直是 0。临时去掉守护再试，Aerial 仍从别的途径回到前台，所以没分清原厂桌面下是不是也这样，也没确认 0 会不会影响重启后自动连网。没有人报过。测试完已用返回键退出一次，恢复成 1。
 - **等回复**：#2160 OPPO S1 装完开不了机（先救机，要 Agent 执行过的命令）；#2132 MTEQ0 系统服务重启、PatchWall 任务记录不一致（原因不明，请报告人关守护对照）；#2158 创维 25CN 唤醒闪 3–5 秒（要唤醒日志和 exit-info）；#2137 酷开开机停在原桌面（要 2.37 的开机日志）。
-- 两台电视现在装的是**这轮的测试包**，版本号仍显示 2.37（201），和正式包不同。**下次发版 versionCode ≥ 202，Lite ≥ 60。**
 
 ## 现状（2026-12-27 2.37 发版）
 
