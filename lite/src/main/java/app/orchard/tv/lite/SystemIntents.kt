@@ -35,6 +35,9 @@ object SystemIntents {
         // Baofeng TV's own settings, which answer no settings action (AML_T962, Android 9, the full
         // app's issue #1339); not verified on Baofeng's Android 4.x.
         Intent(Intent.ACTION_MAIN).setComponent(ComponentName("com.baofengtv.settings", "com.baofengtv.settings.MainActivity")),
+        // Huawei and Honor boxes: their own settings before AOSP's, as in the full app (#2207, found
+        // on Android 5.1); not verified on one with Android 4.x.
+        Intent(Intent.ACTION_MAIN).setComponent(ComponentName("com.huawei.settings", "com.huawei.settings.SettingsMainActivity")),
         Intent(Settings.ACTION_SETTINGS),
         Intent(Intent.ACTION_MAIN).setComponent(ComponentName("com.konka.systemsetting", "com.konka.systemsetting.MainActivity")),
         Intent(Intent.ACTION_MAIN).setComponent(ComponentName("com.tcl.settings", "com.tcl.settings.ui.MainActivity")),
@@ -147,6 +150,13 @@ object SystemIntents {
         if (runCatching { pm.queryBroadcastReceivers(skyMovie, 0) }.getOrNull().orEmpty().any { it.activityInfo.exported }) {
             return runCatching { context.sendBroadcast(skyMovie) }.isSuccess
         }
+        // Cultraview's own source list, the panel the remote's input key shows (Guomei TV, the full
+        // app's issue #1910; the player's action below did nothing there). Only an exported one.
+        // Before LeTV's, as in the full app: some of these boards carry LeTV's launcher (#2166 #2197).
+        val cultraviewList = ComponentName("com.cultraview.setting", "com.cultraview.setting.SourceActivity")
+        if (runCatching { pm.getActivityInfo(cultraviewList, 0) }.getOrNull()?.exported == true &&
+            runCatching { context.startActivity(Intent(Intent.ACTION_MAIN).setComponent(cultraviewList).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+        ) return true
         // Letv eUI shows its panels on its own remote's keys; its signal source app answers but
         // never comes up on this firmware (S40 Air, Android 4.3, verified with am broadcast).
         if (openInputsPanel(context)) return true
@@ -176,12 +186,6 @@ object SystemIntents {
             .setComponent(ComponentName("com.baofengtv.sourceswitch", "com.baofengtv.sourceswitch.receiver.TVEventReceiver"))
         if (runCatching { pm.queryBroadcastReceivers(baofeng, 0) }.getOrNull().orEmpty().any { it.activityInfo.exported } &&
             runCatching { context.sendBroadcast(baofeng) }.isSuccess
-        ) return true
-        // Cultraview's own source list, the panel the remote's input key shows (Guomei TV, the full
-        // app's issue #1910; the player's action below did nothing there). Only an exported one.
-        val cultraviewList = ComponentName("com.cultraview.setting", "com.cultraview.setting.SourceActivity")
-        if (runCatching { pm.getActivityInfo(cultraviewList, 0) }.getOrNull()?.exported == true &&
-            runCatching { context.startActivity(Intent(Intent.ACTION_MAIN).setComponent(cultraviewList).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
         ) return true
         // Cultraview's TV player, what the firmware's source menu opens where no inputs are
         // registered (Guomei TV, the full app's issue #1712, read from the APK, not tried).
